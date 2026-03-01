@@ -1,0 +1,89 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameStatus {
+  ACTIVE
+  WON
+  BANKRUPT
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  games    Game[]
+}
+
+model Game{
+  id        Int        @id @default(autoincrement())
+  userId    Int
+  status    GameStatus @default(ACTIVE)
+
+  user      User       @relation(fields: [userId], references: [id])
+
+  // Current authoritative state(after the latest completed quarter)
+
+  currentYear Int @default(1) //1..10
+  currentQuarter Int @default(1) //1..4
+  cashCents BigInt @default(1000000) // in cents, to avoid floating point issues
+  engineers Int @default(4)
+  sales Int @default(2)
+  productQuality Int @default(50) //1..100
+  cumulativeProfitCents BigInt @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  turns Turn[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Turn {
+  id        Int      @id @default(autoincrement())
+  gameId    Int
+  game Game @relation(fields: [gameId], references: [id])
+
+  // which quarter this turn represents
+  year      Int
+  quarter   Int
+
+ // Player decisions (inputs)
+  priceCents        Int
+  hireEngineers     Int       @default(0)
+  hireSalesStaff    Int       @default(0)
+  salaryPct         Int       @default(100) // % of industry avg
+
+  // Computed outputs (server Results)
+  demand Float
+  unitSold Int
+  revenueCents BigInt
+  payrollCents BigInt
+  netIncomeCents BigInt
+  hireCostCents BigInt
+  cashEndCents BigInt
+  qualityEnd Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([gameId, year, quarter])
+  @@index([gameId, createdAt])
+  @@index([gameId, year, quarter])
+}
